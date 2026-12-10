@@ -2,8 +2,11 @@ package com.chinmai.splitwise.controller;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -14,6 +17,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import com.chinmai.splitwise.dto.GroupResponse;
 import com.chinmai.splitwise.exception.GlobalExceptionHandler;
 import com.chinmai.splitwise.exception.ResourceNotFoundException;
 import com.chinmai.splitwise.service.GroupService;
@@ -85,5 +89,14 @@ public class GroupControllerTest {
 
         mockMvc.perform(post("/api/groups/999/members/999"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    public void getMyGroups_Returns200() throws Exception {
+        Mockito.when(groupService.getMyGroups())
+                .thenReturn(List.of(new GroupResponse(1L, "Goa Trip", "Alice")));
+
+        mockMvc.perform(get("/api/groups"))
+                .andExpect(status().isOk());
     }
 }

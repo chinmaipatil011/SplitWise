@@ -1,5 +1,7 @@
 package com.chinmai.splitwise.service;
 
+import java.util.List;
+
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -86,5 +88,22 @@ public class GroupService {
         membership.setUser(user);
 
         membershipRepository.save(membership);
+    }
+
+    @Transactional(readOnly = true)
+    public List<GroupResponse> getMyGroups() {
+        User currentUser = authorizationService.getCurrentUser();
+
+        return membershipRepository.findAllByUser_Id(currentUser.getId())
+                .stream()
+                .map(membership -> {
+                    Group group = membership.getGroup();
+                    return new GroupResponse(
+                            group.getGroupId(),
+                            group.getName(),
+                            group.getCreatedBy().getName()
+                    );
+                })
+                .toList();
     }
 }

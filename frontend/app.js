@@ -158,6 +158,7 @@ function enterApp() {
   document.getElementById('app-page').className  = 'page active';
   updateSidebar();
   showSection('dashboard');
+  loadGroups();
 }
 
 function updateSidebar() {
@@ -177,7 +178,7 @@ function showSection(name) {
   const nav = document.getElementById('nav-' + name);
   if (nav) nav.classList.add('active');
   if (name === 'dashboard') refreshDashboard();
-  if (name === 'groups') renderGroupsList();
+  if (name === 'groups') loadGroups();
 }
 
 // ─── DASHBOARD ────────────────────────────────────────────
@@ -225,7 +226,18 @@ async function handleAddMember(e) {
   }
 }
 
-// ─── GROUPS: RENDER ───────────────────────────────────────
+// ─── GROUPS: LOAD & RENDER ────────────────────────────────
+async function loadGroups() {
+  try {
+    state.groups = await api('GET', '/api/groups');
+    saveSession();
+    renderGroupsList();
+    refreshDashboard();
+  } catch (err) {
+    showToast(err.message || 'Failed to load groups', 'error');
+  }
+}
+
 function renderGroupsList() {
   const container = document.getElementById('groups-list');
   const badge     = document.getElementById('groups-count');

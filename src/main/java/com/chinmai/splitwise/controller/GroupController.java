@@ -1,5 +1,7 @@
 package com.chinmai.splitwise.controller;
 
+import java.util.List;
+
 import com.chinmai.splitwise.dto.GroupRequest;
 import com.chinmai.splitwise.dto.GroupResponse;
 import com.chinmai.splitwise.service.GroupService;
@@ -44,5 +46,11 @@ public class GroupController {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body("Member added successfully");
+    }
+
+    // GET /api/groups
+    @GetMapping
+    public List<GroupResponse> getMyGroups() {
+        return groupService.getMyGroups();
     }
 }
