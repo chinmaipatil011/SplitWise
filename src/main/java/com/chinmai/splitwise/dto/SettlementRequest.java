@@ -1,3 +1,4 @@
+
 package com.chinmai.splitwise.dto;
 
 import jakarta.validation.constraints.DecimalMin;

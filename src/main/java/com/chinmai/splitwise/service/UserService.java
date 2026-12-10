@@ -6,7 +6,6 @@ import com.chinmai.splitwise.entity.User;
 import com.chinmai.splitwise.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import com.chinmai.splitwise.exception.ResourceNotFoundException;
 
 @Service
 public class UserService {

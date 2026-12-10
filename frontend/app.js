@@ -1,4 +1,4 @@
-﻿/* ========================================================
+/* ========================================================
    Splitwise Frontend — app.js
    API Base: http://localhost:8080
    
@@ -117,13 +117,12 @@ async function handleLogin(e) {
     const email    = document.getElementById('login-email').value.trim();
     const password = document.getElementById('login-password').value;
     const res      = await api('POST', '/api/auth/login', { email, password }, false);
-    // res = { token, message }
+    // res = { token, message, userId, name }
     const payload  = decodeJwtPayload(res.token);
-    // JWT sub = email; we derive display name from email prefix
     state.token     = res.token;
     state.userEmail = payload.sub || email;
-    state.userName  = state.userEmail.split('@')[0];
-    state.userId    = null; // backend doesn't return userId on login
+    state.userName  = res.name || state.userEmail.split('@')[0];
+    state.userId    = res.userId ?? null;
     saveSession();
     enterApp();
   } catch (err) {
@@ -285,12 +284,16 @@ async function fetchExpenses(gid) {
   }
 }
 
+let loadedExpenses = {};
+
 function renderExpenses(data, gid) {
   const container = document.getElementById('expenses-list');
+  loadedExpenses = {};
   if (!Array.isArray(data) || !data.length) {
     container.innerHTML = '<p class="empty-state">No expenses in this group yet.</p>';
     return;
   }
+  data.forEach(exp => { loadedExpenses[exp.expenseId] = exp; });
   container.innerHTML = data.map(exp => `
     <div class="list-item" id="exp-row-${exp.expenseId}">
       <div class="list-item-icon">&#128176;</div>
@@ -300,7 +303,7 @@ function renderExpenses(data, gid) {
       </div>
       <span class="list-item-amount">&#8377;${Number(exp.amount).toFixed(2)}</span>
       <div class="list-item-actions">
-        <button class="btn btn-sm btn-secondary" onclick="openEditExpense(${exp.expenseId}, ${JSON.stringify(exp.description)}, ${exp.amount}, ${gid || 0})">Edit</button>
+        <button class="btn btn-sm btn-secondary" onclick="openEditExpense(${exp.expenseId}, ${gid || 0})">Edit</button>
         <button class="btn btn-sm btn-danger" onclick="handleDeleteExpense(${exp.expenseId})">Delete</button>
       </div>
     </div>
@@ -363,6 +366,10 @@ async function handleDeleteExpense(expenseId) {
     showToast('Expense deleted.', 'success');
     const row = document.getElementById('exp-row-' + expenseId);
     if (row) row.remove();
+    delete loadedExpenses[expenseId];
+    state.totalExpenses = Math.max(0, state.totalExpenses - 1);
+    saveSession();
+    refreshDashboard();
   } catch (err) {
     showToast(err.message || 'Failed to delete expense', 'error');
   }
@@ -371,13 +378,17 @@ async function handleDeleteExpense(expenseId) {
 // ─── EXPENSES: EDIT ───────────────────────────────────────
 let editExpenseGroupId = null;
 
-function openEditExpense(id, description, amount, gid) {
+function openEditExpense(id, gid) {
+  const exp = loadedExpenses[id];
+  if (!exp) return;
   editExpenseGroupId = gid;
-  document.getElementById('ee-expense-id').value = id;
-  document.getElementById('ee-desc').value       = description;
-  document.getElementById('ee-amount').value     = amount;
-  document.getElementById('ee-paid-by').value    = '';
-  document.getElementById('ee-split').value      = '';
+  document.getElementById('ee-expense-id').value = exp.expenseId;
+  document.getElementById('ee-desc').value       = exp.description || '';
+  document.getElementById('ee-amount').value     = exp.amount ?? '';
+  document.getElementById('ee-paid-by').value    = exp.paidByUserId ?? '';
+  document.getElementById('ee-split').value      = Array.isArray(exp.splitBetweenUserIds)
+    ? exp.splitBetweenUserIds.join(', ')
+    : '';
   openModal('modal-edit-expense');
 }
 
@@ -473,6 +484,9 @@ async function handleSettle(e) {
 
 // ─── MODALS ───────────────────────────────────────────────
 function openModal(id) {
+  if (id === 'modal-create-group' && state.userId !== null) {
+    document.getElementById('cg-creator').value = state.userId;
+  }
   document.getElementById(id).classList.add('open');
   document.body.style.overflow = 'hidden';
 }
