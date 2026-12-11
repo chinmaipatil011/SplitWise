@@ -11,7 +11,7 @@
      GET  /api/expenses/group/{id} -> [{ expenseId, description, amount, paidByName }]
 ======================================================== */
 
-const API = 'http://localhost:8080';
+const API = '';
 
 // ─── STATE ───────────────────────────────────────────────
 let state = {
